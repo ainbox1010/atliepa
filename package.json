@@ -1,0 +1,14 @@
+{
+  "name": "atliepa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local voice conversation demo on the OpenAI Live API",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "stop": "lsof -ti tcp:4310 -sTCP:LISTEN | xargs kill",
+    "test": "node --test 'test/*.test.js'"
+  },
+  "dependencies": { "ws": "^8.18.0" }
+}

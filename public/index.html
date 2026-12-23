@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atliepa</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Atliepa</h1>
+  <p id="model" class="muted"></p>
+</header>
+
+<main>
+  <section class="talk" aria-label="Conversation">
+    <div class="stage" id="stage" data-status="stopped">
+      <div class="orb" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="now">
+        <p id="status" role="status">Ready</p>
+        <p id="hint" class="muted">Press Start and allow the microphone.</p>
+      </div>
+      <time id="clock" aria-label="Conversation duration">0:00</time>
+      <div class="controls">
+        <button id="start" class="primary">Start</button>
+        <button id="stop" disabled>Stop</button>
+        <button id="reset" title="Ends the conversation and clears its transcript and context. Costs and instructions stay.">Reset</button>
+      </div>
+      <p id="problem" class="problem" role="alert" hidden></p>
+    </div>
+
+    <dl class="costs" aria-label="Costs">
+      <div><dt>This conversation</dt><dd id="c-current">–</dd><small id="c-current-note"></small></div>
+      <div><dt>Last completed</dt><dd id="c-last">–</dd><small id="c-last-note"></small></div>
+      <div><dt>Average per minute</dt><dd id="c-average">–</dd><small>all conversations</small></div>
+      <div><dt>All conversations</dt><dd id="c-total">–</dd><small id="c-total-note"></small></div>
+      <div class="remaining"><dt>Budget left</dt><dd id="c-left">–</dd><small id="c-left-note"></small>
+        <div class="bar"><span id="c-bar"></span></div></div>
+    </dl>
+
+    <div class="transcript" id="transcript" tabindex="0" aria-label="Transcript">
+      <p class="empty">The transcript appears here as you talk. It is never saved, and clears on Reset or reload.</p>
+    </div>
+  </section>
+
+  <form class="setup" id="setup" aria-label="Agent setup" onsubmit="return false">
+    <p id="pending" class="pending" hidden>Changes apply to the next conversation.</p>
+
+    <div class="field grow">
+      <div class="label-row">
+        <label for="instructions">Agent instructions</label>
+        <button type="button" class="link" id="restore">Restore default</button>
+      </div>
+      <textarea id="instructions" name="instructions" spellcheck="false"></textarea>
+      <details>
+        <summary>Text added from the settings below</summary>
+        <pre id="added"></pre>
+      </details>
+    </div>
+
+    <div class="pair">
+      <div class="field"><label for="language">Language</label><select id="language" name="language"></select></div>
+      <div class="field"><label for="voice">Voice</label><select id="voice" name="voice"></select></div>
+    </div>
+
+    <fieldset>
+      <legend>Conversation dynamics</legend>
+      <div class="setting">
+        <div><b>Reply timing</b><small>How readily the agent answers during a pause.</small></div>
+        <div class="seg" data-name="eagerness"></div>
+        <em class="tag api">API setting</em>
+      </div>
+      <div class="setting">
+        <div><b>Listening sounds</b><small>“Mhm”, “aha” while you talk.</small></div>
+        <div class="seg" data-name="backchannel"></div>
+        <em class="tag">Prompt</em>
+      </div>
+      <div class="setting">
+        <div><b>When you interrupt</b><small>What it takes for the agent to stop.</small></div>
+        <div class="seg" data-name="interruption"></div>
+        <em class="tag">Prompt</em>
+      </div>
+      <div class="setting">
+        <div><b>During silence</b><small>After the agent has spoken.</small></div>
+        <div class="seg" data-name="silence"></div>
+        <em class="tag">Prompt</em>
+      </div>
+      <label class="check"><input type="checkbox" name="greet"> Agent greets first</label>
+      <p class="muted small"><b>API setting</b> is a real model parameter. <b>Prompt</b> settings are requests in the instructions: the model usually follows them, but it is not guaranteed.</p>
+      <details>
+        <summary>Not available in this model</summary>
+        <ul>
+          <li><b>Silence length in milliseconds.</b> The model listens and speaks at the same time and judges by itself when you have finished. Use Reply timing.</li>
+          <li><b>Speech detection threshold.</b> OpenAI offers one only for waking a sleeping session, not for turns. Use the microphone options below.</li>
+          <li><b>Interruption sensitivity as a number.</b> Use When you interrupt.</li>
+        </ul>
+      </details>
+    </fieldset>
+
+    <fieldset>
+      <legend>Microphone</legend>
+      <label class="check"><input type="checkbox" name="echoCancellation"> Echo cancellation</label>
+      <label class="check"><input type="checkbox" name="noiseSuppression"> Noise suppression</label>
+      <label class="check"><input type="checkbox" name="autoGainControl"> Automatic volume</label>
+      <p class="muted small">Headphones work best. On speakers, the agent can hear itself and stop talking.</p>
+    </fieldset>
+
+    <fieldset id="budget">
+      <legend>Budget</legend>
+      <div class="trio">
+        <div class="field"><label for="budgetEur">Total, EUR</label><input id="budgetEur" type="number" min="0" max="1000" step="0.5"></div>
+        <div class="field"><label for="marginEur">Safety margin, EUR</label><input id="marginEur" type="number" min="0.02" max="100" step="0.01"></div>
+        <div class="field"><label for="usdToEur">EUR per 1 USD</label><input id="usdToEur" type="number" min="0.1" max="10" step="0.01"></div>
+      </div>
+      <button type="button" id="save-budget">Save budget</button> <span id="budget-note" class="muted small" role="status"></span>
+      <details>
+        <summary>How exact is the limit?</summary>
+        <p>OpenAI bills this model by the second, <span id="price"></span> per minute, with a 15-second minimum per conversation. The local server counts time itself, checks it against OpenAI’s own usage reports, and ends the conversation when the budget minus the safety margin is reached.</p>
+        <p>This is not an absolute guarantee. If this Mac loses its connection or the server is killed, OpenAI may bill a little longer before it notices. VAT and other apps using the same API key are not counted. For a hard cap, also set a limit in your OpenAI account.</p>
+      </details>
+    </fieldset>
+  </form>
+</main>
+<footer class="muted small">A concept demonstration using an AI voice. It is not a psychological support service. In an emergency, call 112.</footer>
+<audio id="audio" autoplay></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>
